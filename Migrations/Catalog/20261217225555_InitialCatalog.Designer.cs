@@ -10,8 +10,8 @@ using MovieRental.Data;
 
 namespace MovieRental.Migrations.Catalog
 {
-    [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261217221157_InitialCatalog")]
+    [DbContext(typeof(CatalogDbContext))]
+    [Migration("20261217225555_InitialCatalog")]
     partial class InitialCatalog
     {
         /// <inheritdoc />

@@ -8,9 +8,9 @@ namespace MovieRental.Controllers;
 [Route("[controller]")]
 public class GenreController : Controller
 {
-    private readonly ApplicationDbContext _db;
+    private readonly CatalogDbContext _db;
 
-    public GenreController(ApplicationDbContext db)
+    public GenreController(CatalogDbContext db)
     {
         _db = db;
     }

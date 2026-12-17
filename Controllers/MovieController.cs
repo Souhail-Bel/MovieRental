@@ -10,13 +10,13 @@ namespace MovieRental.Controllers;
 [Route("Movie")]
 public class MovieController : Controller
 {
-    private readonly ApplicationDbContext _db;
+    private readonly CatalogDbContext _db;
     private readonly RentalDbContext _rentalDb;
     private readonly RentalService _rentalService;
     private readonly ReviewService _reviews;
 
     public MovieController(
-        ApplicationDbContext db,
+        CatalogDbContext db,
         RentalDbContext rentalDb,
         RentalService rentalService,
         ReviewService reviews)
