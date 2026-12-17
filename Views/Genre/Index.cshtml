@@ -1,0 +1,32 @@
+@model IEnumerable<MovieRental.Models.Genre>
+
+@{
+    ViewData["Title"] = "Genres";
+}
+
+<div class="container">
+    <h2>Genres</h2>
+    <p>
+        <a class="btn btn-primary" asp-controller="Genre" asp-action="Create">+ Add Genre</a>
+    </p>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Movies</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var genre in Model)
+        {
+            <tr>
+                <td>@genre.Id</td>
+                <td>@genre.Name</td>
+                <td>@genre.Movies.Count</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

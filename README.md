@@ -1,25 +1,30 @@
-# MovieRental
+# TP3: Multi-Context Relations, Seeding, and Cross-DB Consistency
 
-Progressive ASP.NET Core 10 MVC coursework series building a movie catalog and rental application across four lab milestones.
+Extends the catalog and rental contexts with Fluent API constraints, JSON and `HasData` seeding, `Customer` management, cross-database rentals with compensating actions, and MongoDB rating aggregation.
 
 > [!IMPORTANT]
-> The `main` branch acts as a navigation hub only. Each lab milestone lives on its own branch below.
+> Run migrations separately for both `DbContext` instances (`--context` is required whenever multiple contexts exist in one project).
 
-## Branches
+## Setup
 
-| Branch | Milestone | Highlights |
+```bash
+docker compose up -d
+dotnet ef database update --context ApplicationDbContext
+dotnet ef database update --context RentalDbContext
+dotnet run
+```
+
+## Architecture Highlights
+
+| Store | Context / Service | Responsibility |
 |---|---|---|
-| [`tp1`](https://github.com/Souhail-Bel/MovieRental/tree/tp1) | Routing and MVC | Convention and attribute routing, ViewModels, Razor views |
-| [`tp2`](https://github.com/Souhail-Bel/MovieRental/tree/tp2) | EF Core and CRUD | Code First migrations, SQLite, sorting and pagination, MongoDB reviews |
-| [`tp3`](https://github.com/Souhail-Bel/MovieRental/tree/tp3) | Multi-Context and Seeding | Isolated Catalog and Rental contexts, Fluent API, JSON seeding, concurrency check |
-| [`tp4`](https://github.com/Souhail-Bel/MovieRental/tree/tp4) | Architecture and Identity | Generic repository, service layer, LINQ, ASP.NET Core Identity, role-based access |
+| `catalog.db` | `ApplicationDbContext` | `Genre` (`Guid` PK seeded from `genres.json`) and `Movie` |
+| `rental.db` | `RentalDbContext` | `MembershipType`, `Customer`, and `Rental` (`MovieId` logical link) |
+| MongoDB (`MovieReviews`) | `ReviewService` | Semi-structured `Review` documents and `$group` average rating |
 
-## Stack
+## Key Concepts
 
-- .NET 10 / ASP.NET Core MVC
-- Entity Framework Core 10 with SQLite
-- MongoDB via Docker
-- ASP.NET Core Identity
-
-> [!NOTE]
-> Check out any branch above for project-specific setup and migration steps.
+- Context isolation: `Rental.MovieId` is a logical integer reference rather than a SQL foreign key because `ApplicationDbContext` and `RentalDbContext` target separate databases.
+- `Include` vs `Select`: `CustomerController.Index` logs both queries via `ToQueryString()`. `Select` projects only needed columns into `CustomerListItemViewModel`, avoiding unused columns while `AsNoTracking()` skips change tracker snapshots on read-only queries.
+- Cross-DB consistency: `RentalService` marks `Movie.IsAvailable` with `[ConcurrencyCheck]` (`DbUpdateConcurrencyException` prevents double-renting) and reverts `IsAvailable` in a catch block if inserting into `rental.db` fails.
+- Seeding rules: `HasData` requires explicit primary keys and foreign keys (never navigation properties or `Guid.NewGuid()`), and each `DbContext` seeds only its own tables.
