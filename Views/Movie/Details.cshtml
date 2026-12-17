@@ -1,0 +1,37 @@
+@model MovieRental.ViewModels.MovieCustomerViewModel
+
+@{
+    ViewData["Title"] = "Détails du Film";
+}
+
+<div class="movie-page">
+    <h2 class="mb-4">Détails du Film</h2>
+
+    <div class="movie-details-card">
+        <div class="movie-details-left">
+            <span class="movie-details-subtitle">@Model.Movie.Name</span>
+            <div class="movie-poster-box"></div>
+        </div>
+
+        <div class="movie-details-right">
+            <p><strong>ID :</strong> @Model.Movie.Id</p>
+            <p><strong>Nom :</strong> @Model.Movie.Name</p>
+
+            <h5 class="mt-4">Clients ayant réservé</h5>
+            <ul>
+            @foreach (var customer in Model.Customers)
+            {
+                <li>
+                    <a asp-controller="Movie" asp-action="CustomerDetails" asp-route-id="@customer.Id">
+                        @customer.Name
+                    </a>
+                </li>
+            }
+            </ul>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a asp-controller="Movie" asp-action="Index">Retour à la liste</a>
+    </div>
+</div>
