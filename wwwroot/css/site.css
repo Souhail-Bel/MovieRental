@@ -1,0 +1,105 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+  text-align: start;
+}
+
+.movie-page {
+  max-width: 760px;
+  margin: 2rem auto;
+}
+
+.movie-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+}
+
+.movie-table th,
+.movie-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.movie-table th {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: #6b7280;
+  border-bottom: 2px solid #d1d5db;
+}
+
+.movie-table a {
+  text-decoration: none;
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.movie-table a:hover {
+  text-decoration: underline;
+}
+
+.movie-thumb {
+  width: 44px;
+  height: 58px;
+  border: 1px solid #d1d5db;
+  background-color: #f3f4f6;
+}
+
+.movie-details-card {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background-color: #fff;
+}
+
+.movie-details-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.movie-details-subtitle {
+  font-size: 0.9rem;
+  color: #4b5563;
+}
+
+.movie-poster-box {
+  width: 120px;
+  height: 160px;
+  border: 1px solid #d1d5db;
+  background-color: #f3f4f6;
+}
+
+.movie-details-right p {
+  margin-bottom: 0.5rem;
+}

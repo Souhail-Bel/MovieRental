@@ -1,25 +1,32 @@
-# MovieRental
+# TP2: Entity Framework Core, CRUD, and MongoDB
 
-Progressive ASP.NET Core 10 MVC coursework series building a movie catalog and rental application across four lab milestones.
+Code First persistence using EF Core 10 with two isolated SQLite contexts (`ApplicationDbContext` and `RentalDbContext`), full MVC CRUD, sorting and pagination, and MongoDB storage for movie reviews.
 
 > [!IMPORTANT]
-> The `main` branch acts as a navigation hub only. Each lab milestone lives on its own branch below.
+> Start MongoDB via Docker and apply both EF Core migration histories before running the app.
 
-## Branches
+## Setup
 
-| Branch | Milestone | Highlights |
-|---|---|---|
-| [`tp1`](https://github.com/Souhail-Bel/MovieRental/tree/tp1) | Routing and MVC | Convention and attribute routing, ViewModels, Razor views |
-| [`tp2`](https://github.com/Souhail-Bel/MovieRental/tree/tp2) | EF Core and CRUD | Code First migrations, SQLite, sorting and pagination, MongoDB reviews |
-| [`tp3`](https://github.com/Souhail-Bel/MovieRental/tree/tp3) | Multi-Context and Seeding | Isolated Catalog and Rental contexts, Fluent API, JSON seeding, concurrency check |
-| [`tp4`](https://github.com/Souhail-Bel/MovieRental/tree/tp4) | Architecture and Identity | Generic repository, service layer, LINQ, ASP.NET Core Identity, role-based access |
+```bash
+docker compose up -d
+dotnet ef database update --context ApplicationDbContext
+dotnet ef database update --context RentalDbContext
+dotnet run
+```
 
-## Stack
+## Database Contexts
 
-- .NET 10 / ASP.NET Core MVC
-- Entity Framework Core 10 with SQLite
-- MongoDB via Docker
-- ASP.NET Core Identity
+| Context | Store | Entities | Migrations Path |
+|---|---|---|---|
+| `ApplicationDbContext` | `catalog.db` | `Movie`, `Genre` | `Migrations/Catalog` |
+| `RentalDbContext` | `rental.db` | `Customer`, `Rental` | `Migrations/Rental` |
+| `ReviewService` | MongoDB (`MovieReviews`) | `Review` | - |
+
+## SQL vs NoSQL Notes
+
+- Schema: SQLite enforces a fixed relational schema (`Movies`, `Genres`) via migrations. MongoDB stores flexible JSON/BSON documents, allowing optional fields and embedded `Tags` arrays without join tables.
+- Transactions: Relational updates inside a single `DbContext` are ACID-atomic. MongoDB focuses on single-document atomicity, and cross-database updates between SQLite and MongoDB do not share one transaction.
+- Tooling and migrations: EF Core tracks schema evolution through `dotnet ef migrations` and `__EFMigrationsHistory`. MongoDB requires no migration files; schema evolution is handled in C# serialization attributes.
 
 > [!NOTE]
-> Check out any branch above for project-specific setup and migration steps.
+> `Genre` and `Movie` seed records are managed through `HasData` in `ApplicationDbContext.OnModelCreating`.

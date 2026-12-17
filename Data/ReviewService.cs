@@ -1,0 +1,24 @@
+using MongoDB.Driver;
+using MovieRental.Models;
+
+namespace MovieRental.Data;
+
+public class ReviewService
+{
+    private readonly IMongoCollection<Review> _collection;
+
+    public ReviewService(IConfiguration config)
+    {
+        var settings = MongoClientSettings.FromConnectionString(config["Mongo:ConnectionString"]);
+        settings.ServerSelectionTimeout = TimeSpan.FromSeconds(2);
+        var client = new MongoClient(settings);
+        _collection = client.GetDatabase(config["Mongo:Database"]).GetCollection<Review>("reviews");
+    }
+
+    public Task<List<Review>> GetByMovieAsync(int movieId) =>
+        _collection.Find(r => r.MovieId == movieId)
+            .SortByDescending(r => r.CreatedAt)
+            .ToListAsync();
+
+    public Task AddAsync(Review review) => _collection.InsertOneAsync(review);
+}

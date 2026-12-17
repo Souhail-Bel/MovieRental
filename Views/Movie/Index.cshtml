@@ -1,0 +1,68 @@
+@model MovieRental.ViewModels.MovieIndexViewModel
+
+@{
+    ViewData["Title"] = "Movies";
+    var idSort = Model.CurrentSort == "id" ? "id_desc" : "id";
+    var nameSort = string.IsNullOrEmpty(Model.CurrentSort) ? "name_desc" : "";
+    var genreSort = Model.CurrentSort == "genre" ? "genre_desc" : "genre";
+}
+
+<div class="container">
+    <h2>Movies</h2>
+
+    <p>
+        <a class="btn btn-primary" asp-controller="Movie" asp-action="Create">+ Add Movie</a>
+    </p>
+
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>
+                    <a asp-action="Index" asp-route-sortOrder="@idSort" asp-route-pageSize="@Model.PageSize">ID</a>
+                </th>
+                <th>
+                    <a asp-action="Index" asp-route-sortOrder="@nameSort" asp-route-pageSize="@Model.PageSize">Name</a>
+                </th>
+                <th>Release</th>
+                <th>
+                    <a asp-action="Index" asp-route-sortOrder="@genreSort" asp-route-pageSize="@Model.PageSize">Genre</a>
+                </th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var movie in Model.Movies)
+        {
+            <tr>
+                <td>@movie.Id</td>
+                <td>@movie.Name</td>
+                <td>@(movie.Year.HasValue ? $"{movie.Month:D2}/{movie.Year}" : "-")</td>
+                <td>@movie.Genre?.Name</td>
+                <td>@(movie.IsAvailable ? "Available" : "Rented")</td>
+                <td>
+                    <a class="btn btn-sm btn-info" asp-action="Details" asp-route-id="@movie.Id">Details</a>
+                    <a class="btn btn-sm btn-warning" asp-action="Edit" asp-route-id="@movie.Id">Edit</a>
+                    <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@movie.Id">Delete</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    <nav class="d-flex justify-content-between align-items-center">
+        <span class="text-muted">Page @Model.Page of @Model.TotalPages (@Model.TotalCount total)</span>
+        <div class="btn-group">
+            <a class="btn btn-outline-secondary @(Model.HasPrevious ? "" : "disabled")"
+               asp-action="Index"
+               asp-route-sortOrder="@Model.CurrentSort"
+               asp-route-page="@(Model.Page - 1)"
+               asp-route-pageSize="@Model.PageSize">Previous</a>
+            <a class="btn btn-outline-secondary @(Model.HasNext ? "" : "disabled")"
+               asp-action="Index"
+               asp-route-sortOrder="@Model.CurrentSort"
+               asp-route-page="@(Model.Page + 1)"
+               asp-route-pageSize="@Model.PageSize">Next</a>
+        </div>
+    </nav>
+</div>
