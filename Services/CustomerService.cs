@@ -48,10 +48,32 @@ public class CustomerService : ICustomerService
             .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
             .ToListAsync();
 
+    public async Task<int> GetDefaultMembershipTypeIdAsync()
+    {
+        var id = await _membershipRepo.Query()
+            .AsNoTracking()
+            .OrderBy(m => m.Id)
+            .Select(m => m.Id)
+            .FirstOrDefaultAsync();
+
+        return id == 0 ? 1 : id;
+    }
+
     public async Task<Customer> CreateAsync(Customer customer)
     {
         await _customerRepo.AddAsync(customer);
         await _customerRepo.SaveChangesAsync();
         return customer;
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var customer = await _customerRepo.GetByIdAsync(id);
+        if (customer is null)
+            return false;
+
+        _customerRepo.Remove(customer);
+        await _customerRepo.SaveChangesAsync();
+        return true;
     }
 }

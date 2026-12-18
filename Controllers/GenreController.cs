@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
 using MovieRental.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MovieRental.Controllers;
 
@@ -16,6 +17,7 @@ public class GenreController : Controller
         _movieService = movieService;
     }
 
+    [AllowAnonymous]
     [HttpGet("")]
     [HttpGet("Index")]
     public async Task<IActionResult> Index()
@@ -24,12 +26,14 @@ public class GenreController : Controller
         return View(genres);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("Create")]
     public IActionResult Create()
     {
         return View();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name")] Genre genre)
@@ -41,6 +45,7 @@ public class GenreController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("Delete/{id:guid}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)

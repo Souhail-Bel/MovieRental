@@ -12,7 +12,9 @@
         <h2>Movies</h2>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-secondary" asp-controller="Movie" asp-action="Analytics">LINQ & SQL</a>
-            <a class="btn btn-primary" asp-controller="Movie" asp-action="Create">+ Add Movie</a>
+            @if (User.IsInRole("Admin")) {
+                <a class="btn btn-primary" asp-controller="Movie" asp-action="Create">+ Add Movie</a>
+            }
         </div>
     </div>
 
@@ -62,8 +64,10 @@
                 <td>@(movie.IsAvailable ? "Available" : "Rented")</td>
                 <td>
                     <a class="btn btn-sm btn-info" asp-action="Details" asp-route-id="@movie.Id">Details</a>
-                    <a class="btn btn-sm btn-warning" asp-action="Edit" asp-route-id="@movie.Id">Edit</a>
-                    <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@movie.Id">Delete</a>
+                    @if (User.IsInRole("Admin")) {
+                        <a class="btn btn-sm btn-warning" asp-action="Edit" asp-route-id="@movie.Id">Edit</a>
+                        <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@movie.Id">Delete</a>
+                    }
                 </td>
             </tr>
         }

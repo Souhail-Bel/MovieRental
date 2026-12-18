@@ -1,0 +1,31 @@
+@model IEnumerable<MovieRental.ViewModels.UserListItemVm>
+
+@{
+    ViewData["Title"] = "Gestion des utilisateurs";
+}
+
+<div class="container">
+    <h2>Utilisateurs</h2>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>Ville</th>
+                <th>Rôles</th>
+                <th>Customer ID</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.Email</td>
+                <td>@user.City</td>
+                <td>@user.Roles</td>
+                <td>@(user.CustomerId?.ToString() ?? "-")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

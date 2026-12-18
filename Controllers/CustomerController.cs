@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
 using MovieRental.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MovieRental.Controllers;
 
+[Authorize(Roles = "Admin")]
 [Route("[controller]")]
 public class CustomerController : Controller
 {

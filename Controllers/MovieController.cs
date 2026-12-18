@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
 using MovieRental.Services;
 using MovieRental.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MovieRental.Controllers;
 
@@ -28,6 +29,7 @@ public class MovieController : Controller
         _reviewService = reviewService;
     }
 
+    [AllowAnonymous]
     [HttpGet("")]
     [HttpGet("Index")]
     public async Task<IActionResult> Index(
@@ -53,6 +55,7 @@ public class MovieController : Controller
         return View(viewModel);
     }
 
+    [AllowAnonymous]
     [HttpGet("Analytics")]
     public async Task<IActionResult> Analytics(Guid? genreId, int page = 1, int pageSize = 5)
     {
@@ -72,6 +75,7 @@ public class MovieController : Controller
         return View(viewModel);
     }
 
+    [AllowAnonymous]
     [HttpGet("Details/{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
@@ -134,6 +138,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("Create")]
     public async Task<IActionResult> Create()
     {
@@ -141,6 +146,7 @@ public class MovieController : Controller
         return View();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,Year,Month,GenreId")] Movie movie)
@@ -155,6 +161,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("Edit/{id:int}")]
     public async Task<IActionResult> Edit(int id)
     {
@@ -166,6 +173,7 @@ public class MovieController : Controller
         return View(movie);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("Edit/{id:int}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Year,Month,GenreId")] Movie input)
@@ -185,6 +193,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("Delete/{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -195,6 +204,7 @@ public class MovieController : Controller
         return View(movie);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("Delete/{id:int}")]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
@@ -204,6 +214,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [AllowAnonymous]
     [HttpGet("released/{year:int:length(4)}/{month:int:range(1,12)?}")]
     public async Task<IActionResult> ByRelease(int year, int? month)
     {
