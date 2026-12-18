@@ -1,0 +1,13 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@attribute [AllowAnonymous]
+
+@{
+    ViewData["Title"] = "Accès refusé";
+}
+
+<div class="alert alert-danger mt-4">
+    <h4>Accès refusé (403)</h4>
+    <p>Vous n'avez pas les autorisations nécessaires pour accéder à cette ressource.</p>
+    <a asp-controller="Movie" asp-action="Index" class="btn btn-secondary">Retour au catalogue</a>
+</div>
