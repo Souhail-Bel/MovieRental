@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Data;
+using MovieRental.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,10 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("RentalConnection")));
 
 builder.Services.AddSingleton<ReviewService>();
+
+builder.Services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 
 var app = builder.Build();
 
