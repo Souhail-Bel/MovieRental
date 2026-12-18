@@ -8,15 +8,6 @@
     <h2>@Model.Movie.Name</h2>
     <hr />
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">@TempData["Success"]</div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">@TempData["Error"]</div>
-    }
-
     <dl class="row">
         <dt class="col-sm-2">ID</dt>
         <dd class="col-sm-10">@Model.Movie.Id</dd>
@@ -42,15 +33,24 @@
 
     @if (Model.Movie.IsAvailable)
     {
-        <h4>Location</h4>
-        <form asp-controller="Movie" asp-action="Rent" asp-route-id="@Model.Movie.Id" method="post" class="row g-2 mb-4">
-            <div class="col-auto">
-                <select name="customerId" asp-items="Model.Customers" class="form-select"></select>
-            </div>
-            <div class="col-auto">
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post" class="mb-4">
                 <button type="submit" class="btn btn-primary">Louer</button>
-            </div>
-        </form>
+            </form>
+        }
+        else
+        {
+            <p class="mb-4">
+                <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-outline-primary">
+                    Se connecter pour louer
+                </a>
+            </p>
+        }
+    }
+    else
+    {
+        <p class="text-muted mb-4">Ce film est actuellement loué.</p>
     }
 
     <hr />

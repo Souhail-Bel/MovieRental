@@ -7,15 +7,6 @@
 <div class="container">
     <h2>Genres</h2>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">@TempData["Success"]</div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">@TempData["Error"]</div>
-    }
-
     @if (User.IsInRole("Admin")) {
         <p>
             <a class="btn btn-primary" asp-controller="Genre" asp-action="Create">+ Add Genre</a>

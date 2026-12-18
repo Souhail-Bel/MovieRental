@@ -1,0 +1,26 @@
+@model MovieRental.ViewModels.RentalDetailsVm
+
+@{
+    ViewData["Title"] = "Détails de la location";
+}
+
+<div class="container">
+    <h2>Location #@Model.RentalId</h2>
+    <hr />
+
+    <dl class="row">
+        <dt class="col-sm-3">Film</dt>
+        <dd class="col-sm-9">@Model.MovieTitle</dd>
+
+        <dt class="col-sm-3">Genre</dt>
+        <dd class="col-sm-9">@Model.GenreName</dd>
+
+        <dt class="col-sm-3">Client</dt>
+        <dd class="col-sm-9">@Model.CustomerName</dd>
+
+        <dt class="col-sm-3">Date de location (UTC)</dt>
+        <dd class="col-sm-9">@Model.RentedAt.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+    </dl>
+
+    <a asp-controller="Rental" asp-action="MesLocations" class="btn btn-secondary">Retour à mes locations</a>
+</div>

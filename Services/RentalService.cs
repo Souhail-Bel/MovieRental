@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Data;
 using MovieRental.Models;
@@ -11,15 +12,31 @@ public class RentalService : IRentalService
     private readonly IMovieRepository _movieRepo;
     private readonly IGenericRepository<Rental, RentalDbContext> _rentalRepo;
     private readonly IGenericRepository<Customer, RentalDbContext> _customerRepo;
+    private readonly IGenericRepository<MembershipType, RentalDbContext> _membershipRepo;
+    private readonly UserManager<ApplicationUser> _userManager;
 
     public RentalService(
         IMovieRepository movieRepo,
         IGenericRepository<Rental, RentalDbContext> rentalRepo,
-        IGenericRepository<Customer, RentalDbContext> customerRepo)
+        IGenericRepository<Customer, RentalDbContext> customerRepo,
+        IGenericRepository<MembershipType, RentalDbContext> membershipRepo,
+        UserManager<ApplicationUser> userManager)
     {
         _movieRepo = movieRepo;
         _rentalRepo = rentalRepo;
         _customerRepo = customerRepo;
+        _membershipRepo = membershipRepo;
+        _userManager = userManager;
+    }
+
+    public async Task<(bool Success, string Message)> RentMovieForUserAsync(int movieId, string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+            return (false, "Utilisateur introuvable.");
+
+        var customerId = await EnsureCustomerForUserAsync(user);
+        return await RentMovieAsync(movieId, customerId);
     }
 
     public async Task<(bool Success, string Message)> RentMovieAsync(int movieId, int customerId)
@@ -65,6 +82,49 @@ public class RentalService : IRentalService
             await _movieRepo.SaveChangesAsync();
             return (false, $"Échec de la location ({ex.Message}). L'opération a été annulée.");
         }
+    }
+
+    public async Task<List<RentalHistoryItemVm>> GetRentalHistoryForUserAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user?.CustomerId is null)
+            return new List<RentalHistoryItemVm>();
+
+        return await GetRentalHistoryAsync(user.CustomerId.Value);
+    }
+
+    public async Task<(RentalDetailsVm? Details, bool IsForbidden)> GetRentalDetailsForUserAsync(
+        int rentalId, string userId, bool isAdmin)
+    {
+        var rental = await _rentalRepo.Query()
+            .AsNoTracking()
+            .Include(r => r.Customer)
+            .FirstOrDefaultAsync(r => r.Id == rentalId);
+
+        if (rental is null)
+            return (null, false);
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (!isAdmin && rental.CustomerId != user?.CustomerId)
+            return (null, true);
+
+        var movie = await _movieRepo.Query()
+            .AsNoTracking()
+            .Include(m => m.Genre)
+            .FirstOrDefaultAsync(m => m.Id == rental.MovieId);
+
+        var vm = new RentalDetailsVm
+        {
+            RentalId = rental.Id,
+            MovieId = rental.MovieId,
+            MovieTitle = movie?.Name ?? $"Film #{rental.MovieId}",
+            GenreName = movie?.Genre?.Name ?? "-",
+            CustomerId = rental.CustomerId,
+            CustomerName = rental.Customer?.Name ?? $"Client #{rental.CustomerId}",
+            RentedAt = rental.RentedAt
+        };
+
+        return (vm, false);
     }
 
     public async Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId)
@@ -157,7 +217,38 @@ public class RentalService : IRentalService
             .AverageAsync();
     }
 
-    // Two-query lookup across contexts avoids N+1 queries
+    // Lazy creation fallback if a user account has no linked Customer yet
+    private async Task<int> EnsureCustomerForUserAsync(ApplicationUser user)
+    {
+        if (user.CustomerId.HasValue)
+        {
+            var exists = await _customerRepo.Query().AnyAsync(c => c.Id == user.CustomerId.Value);
+            if (exists)
+                return user.CustomerId.Value;
+        }
+
+        var defaultMembershipId = await _membershipRepo.Query()
+            .AsNoTracking()
+            .OrderBy(m => m.Id)
+            .Select(m => m.Id)
+            .FirstOrDefaultAsync();
+
+        var customer = new Customer
+        {
+            Name = user.Email ?? user.UserName ?? "Client",
+            Email = user.Email,
+            MembershipTypeId = defaultMembershipId == 0 ? 1 : defaultMembershipId
+        };
+
+        await _customerRepo.AddAsync(customer);
+        await _customerRepo.SaveChangesAsync();
+
+        user.CustomerId = customer.Id;
+        await _userManager.UpdateAsync(user);
+
+        return customer.Id;
+    }
+
     private async Task<List<RentalHistoryItemVm>> MapRentalsWithTitlesAsync(List<Rental> rentals)
     {
         if (rentals.Count == 0)

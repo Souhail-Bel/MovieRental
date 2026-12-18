@@ -1,0 +1,46 @@
+@model IEnumerable<MovieRental.ViewModels.RentalHistoryItemVm>
+
+@{
+    ViewData["Title"] = "Mes locations";
+}
+
+<div class="container">
+    <h2>Mes locations</h2>
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted mt-3">Vous n'avez aucune location pour le moment.</p>
+    }
+    else
+    {
+        <table class="table table-striped mt-3 align-middle">
+            <thead>
+                <tr>
+                    <th>Film</th>
+                    <th>Date de location (UTC)</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>
+                        <a asp-controller="Movie" asp-action="Details" asp-route-id="@item.MovieId">
+                            @item.MovieTitle
+                        </a>
+                    </td>
+                    <td>@item.RentedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>
+                        <a class="btn btn-sm btn-info" asp-controller="Rental" asp-action="Details" asp-route-id="@item.RentalId">
+                            Détails
+                        </a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+
+    <a asp-controller="Movie" asp-action="Index" class="btn btn-secondary mt-2">Retour au catalogue</a>
+</div>

@@ -11,20 +11,17 @@ public class MovieController : Controller
 {
     private readonly IMovieService _movieService;
     private readonly IGenreService _genreService;
-    private readonly ICustomerService _customerService;
     private readonly IRentalService _rentalService;
     private readonly IReviewService _reviewService;
 
     public MovieController(
         IMovieService movieService,
         IGenreService genreService,
-        ICustomerService customerService,
         IRentalService rentalService,
         IReviewService reviewService)
     {
         _movieService = movieService;
         _genreService = genreService;
-        _customerService = customerService;
         _rentalService = rentalService;
         _reviewService = reviewService;
     }
@@ -85,8 +82,7 @@ public class MovieController : Controller
 
         var viewModel = new MovieDetailsViewModel
         {
-            Movie = movie,
-            Customers = await _customerService.GetCustomerSelectListAsync()
+            Movie = movie
         };
 
         try
@@ -102,15 +98,7 @@ public class MovieController : Controller
         return View(viewModel);
     }
 
-    [HttpPost("Rent/{id:int}")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int id, int customerId)
-    {
-        var (success, message) = await _rentalService.RentMovieAsync(id, customerId);
-        TempData[success ? "Success" : "Error"] = message;
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
+    [AllowAnonymous]
     [HttpPost("AddReview/{id:int}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReview(
