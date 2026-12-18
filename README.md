@@ -1,30 +1,42 @@
-# TP3: Multi-Context Relations, Seeding, and Cross-DB Consistency
+# TP4: Layered Architecture, Generic Repository, and Identity
 
-Extends the catalog and rental contexts with Fluent API constraints, JSON and `HasData` seeding, `Customer` management, cross-database rentals with compensating actions, and MongoDB rating aggregation.
+Decoupled ASP.NET Core 10 MVC implementation enforcing `Controller -> Service -> Repository -> DbContext`, cross-context LINQ queries, ASP.NET Core Identity with roles and User Secrets, and secured movie rental and return workflows.
 
 > [!IMPORTANT]
-> Run migrations separately for both `DbContext` instances (`--context` is required whenever multiple contexts exist in one project).
+> Configure the admin seed password in User Secrets (or environment variables) and apply all three EF Core migration histories before starting the app.
+
+> [!NOTE]
+> Detailed answers to questions Q1 through Q11, generated SQL outputs, and scenario verification results are documented in [`docs/TP4-CompteRendu.md`](docs/TP4-CompteRendu.md).
 
 ## Setup
 
 ```bash
 docker compose up -d
-dotnet ef database update --context ApplicationDbContext
+
+dotnet user-secrets init
+dotnet user-secrets set "AdminSeed:Email" "admin@movierental.local"
+dotnet user-secrets set "AdminSeed:Password" "Admin123"
+
+dotnet ef database update --context CatalogDbContext
 dotnet ef database update --context RentalDbContext
+dotnet ef database update --context AppIdentityDbContext
+
 dotnet run
 ```
 
-## Architecture Highlights
+## Architecture
 
-| Store | Context / Service | Responsibility |
+| Layer | Namespace | Responsibility |
 |---|---|---|
-| `catalog.db` | `ApplicationDbContext` | `Genre` (`Guid` PK seeded from `genres.json`) and `Movie` |
-| `rental.db` | `RentalDbContext` | `MembershipType`, `Customer`, and `Rental` (`MovieId` logical link) |
-| MongoDB (`MovieReviews`) | `ReviewService` | Semi-structured `Review` documents and `$group` average rating |
+| Controllers | `MovieRental.Controllers` | HTTP routing, model validation, authorization attributes (no `DbContext` references) |
+| Services | `MovieRental.Services` | Business logic, LINQ queries, cross-context orchestration, concurrency and ownership checks |
+| Repositories | `MovieRental.Repositories` | `IGenericRepository<T, TContext>`, `IMovieRepository`, `IReviewRepository` (MongoDB) |
+| Data | `MovieRental.Data` | `CatalogDbContext`, `RentalDbContext`, `AppIdentityDbContext`, `IdentitySeeder` |
 
-## Key Concepts
+## Authorization Rules
 
-- Context isolation: `Rental.MovieId` is a logical integer reference rather than a SQL foreign key because `ApplicationDbContext` and `RentalDbContext` target separate databases.
-- `Include` vs `Select`: `CustomerController.Index` logs both queries via `ToQueryString()`. `Select` projects only needed columns into `CustomerListItemViewModel`, avoiding unused columns while `AsNoTracking()` skips change tracker snapshots on read-only queries.
-- Cross-DB consistency: `RentalService` marks `Movie.IsAvailable` with `[ConcurrencyCheck]` (`DbUpdateConcurrencyException` prevents double-renting) and reverts `IsAvailable` in a catch block if inserting into `rental.db` fails.
-- Seeding rules: `HasData` requires explicit primary keys and foreign keys (never navigation properties or `Guid.NewGuid()`), and each `DbContext` seeds only its own tables.
+| Resource | Access |
+|---|---|
+| `Movie/Index`, `Movie/Details`, `Movie/ByRelease`, `Movie/Analytics` | Anonymous |
+| `Rental/Louer`, `Rental/MesLocations`, `Rental/Details`, `Rental/Rendre` | Authenticated users |
+| `Genre/Create`, `Genre/Delete`, `Movie/Create`, `Movie/Edit`, `Movie/Delete`, `Customer/*`, `UserManagement/*` | `Admin` role |
