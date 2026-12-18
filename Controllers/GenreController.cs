@@ -1,30 +1,26 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MovieRental.Data;
 using MovieRental.Models;
+using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
 [Route("[controller]")]
 public class GenreController : Controller
 {
-    private readonly CatalogDbContext _db;
+    private readonly IGenreService _genreService;
+    private readonly IMovieService _movieService;
 
-    public GenreController(CatalogDbContext db)
+    public GenreController(IGenreService genreService, IMovieService movieService)
     {
-        _db = db;
+        _genreService = genreService;
+        _movieService = movieService;
     }
 
     [HttpGet("")]
     [HttpGet("Index")]
     public async Task<IActionResult> Index()
     {
-        var genres = await _db.Genres
-            .AsNoTracking()
-            .Include(g => g.Movies)
-            .OrderBy(g => g.Name)
-            .ToListAsync();
-
+        var genres = await _genreService.GetAllWithMoviesAsync();
         return View(genres);
     }
 
@@ -41,8 +37,22 @@ public class GenreController : Controller
         if (!ModelState.IsValid)
             return View(genre);
 
-        _db.Genres.Add(genre);
-        await _db.SaveChangesAsync();
+        await _genreService.CreateAsync(genre);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost("Delete/{id:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        if (!await _movieService.CanDeleteGenreAsync(id))
+        {
+            TempData["Error"] = "Impossible de supprimer ce genre : il contient des films.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _genreService.DeleteAsync(id);
+        TempData["Success"] = "Genre supprimé.";
         return RedirectToAction(nameof(Index));
     }
 }

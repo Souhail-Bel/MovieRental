@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Data;
 using MovieRental.Repositories;
+using MovieRental.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,17 +13,15 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("RentalConnection")));
 
-builder.Services.AddSingleton<ReviewService>();
-
 builder.Services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 
-builder.Services.AddScoped<MovieRental.Services.IMovieService, MovieRental.Services.MovieService>();
-builder.Services.AddScoped<MovieRental.Services.IGenreService, MovieRental.Services.GenreService>();
-builder.Services.AddScoped<MovieRental.Services.ICustomerService, MovieRental.Services.CustomerService>();
-builder.Services.AddScoped<MovieRental.Services.IRentalService, MovieRental.Services.RentalService>();
-builder.Services.AddScoped<MovieRental.Services.IReviewService, MovieRental.Services.ReviewService>();
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 
 var app = builder.Build();
 

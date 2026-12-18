@@ -8,24 +8,44 @@
 }
 
 <div class="container">
-    <h2>Movies</h2>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Movies</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" asp-controller="Movie" asp-action="Analytics">LINQ & SQL</a>
+            <a class="btn btn-primary" asp-controller="Movie" asp-action="Create">+ Add Movie</a>
+        </div>
+    </div>
 
-    <p>
-        <a class="btn btn-primary" asp-controller="Movie" asp-action="Create">+ Add Movie</a>
-    </p>
+    <form method="get" asp-action="Index" class="row g-2 mb-3 align-items-center">
+        <div class="col-md-4">
+            <input type="text" name="keyword" value="@Model.Keyword" placeholder="Search title..." class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <select name="genreId" asp-items="Model.Genres" class="form-select">
+                <option value="">All genres</option>
+            </select>
+        </div>
+        <div class="col-auto form-check ms-2">
+            <input type="checkbox" name="onlyAvailable" value="true" checked="@Model.OnlyAvailable" class="form-check-input" id="onlyAvailableCheck" />
+            <label class="form-check-label" for="onlyAvailableCheck">Available only</label>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">Filter</button>
+        </div>
+    </form>
 
     <table class="table table-striped align-middle">
         <thead>
             <tr>
                 <th>
-                    <a asp-action="Index" asp-route-sortOrder="@idSort" asp-route-pageSize="@Model.PageSize">ID</a>
+                    <a asp-action="Index" asp-route-keyword="@Model.Keyword" asp-route-genreId="@Model.GenreId" asp-route-onlyAvailable="@Model.OnlyAvailable" asp-route-sortOrder="@idSort" asp-route-pageSize="@Model.PageSize">ID</a>
                 </th>
                 <th>
-                    <a asp-action="Index" asp-route-sortOrder="@nameSort" asp-route-pageSize="@Model.PageSize">Name</a>
+                    <a asp-action="Index" asp-route-keyword="@Model.Keyword" asp-route-genreId="@Model.GenreId" asp-route-onlyAvailable="@Model.OnlyAvailable" asp-route-sortOrder="@nameSort" asp-route-pageSize="@Model.PageSize">Name</a>
                 </th>
                 <th>Release</th>
                 <th>
-                    <a asp-action="Index" asp-route-sortOrder="@genreSort" asp-route-pageSize="@Model.PageSize">Genre</a>
+                    <a asp-action="Index" asp-route-keyword="@Model.Keyword" asp-route-genreId="@Model.GenreId" asp-route-onlyAvailable="@Model.OnlyAvailable" asp-route-sortOrder="@genreSort" asp-route-pageSize="@Model.PageSize">Genre</a>
                 </th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -38,7 +58,7 @@
                 <td>@movie.Id</td>
                 <td>@movie.Name</td>
                 <td>@(movie.Year.HasValue ? $"{movie.Month:D2}/{movie.Year}" : "-")</td>
-                <td>@movie.Genre?.Name</td>
+                <td>@movie.GenreName</td>
                 <td>@(movie.IsAvailable ? "Available" : "Rented")</td>
                 <td>
                     <a class="btn btn-sm btn-info" asp-action="Details" asp-route-id="@movie.Id">Details</a>
@@ -55,11 +75,17 @@
         <div class="btn-group">
             <a class="btn btn-outline-secondary @(Model.HasPrevious ? "" : "disabled")"
                asp-action="Index"
+               asp-route-keyword="@Model.Keyword"
+               asp-route-genreId="@Model.GenreId"
+               asp-route-onlyAvailable="@Model.OnlyAvailable"
                asp-route-sortOrder="@Model.CurrentSort"
                asp-route-page="@(Model.Page - 1)"
                asp-route-pageSize="@Model.PageSize">Previous</a>
             <a class="btn btn-outline-secondary @(Model.HasNext ? "" : "disabled")"
                asp-action="Index"
+               asp-route-keyword="@Model.Keyword"
+               asp-route-genreId="@Model.GenreId"
+               asp-route-onlyAvailable="@Model.OnlyAvailable"
                asp-route-sortOrder="@Model.CurrentSort"
                asp-route-page="@(Model.Page + 1)"
                asp-route-pageSize="@Model.PageSize">Next</a>

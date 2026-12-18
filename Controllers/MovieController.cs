@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using MovieRental.Data;
 using MovieRental.Models;
+using MovieRental.Services;
 using MovieRental.ViewModels;
 
 namespace MovieRental.Controllers;
@@ -10,59 +8,65 @@ namespace MovieRental.Controllers;
 [Route("Movie")]
 public class MovieController : Controller
 {
-    private readonly CatalogDbContext _db;
-    private readonly RentalDbContext _rentalDb;
-    private readonly RentalService _rentalService;
-    private readonly ReviewService _reviews;
+    private readonly IMovieService _movieService;
+    private readonly IGenreService _genreService;
+    private readonly ICustomerService _customerService;
+    private readonly IRentalService _rentalService;
+    private readonly IReviewService _reviewService;
 
     public MovieController(
-        CatalogDbContext db,
-        RentalDbContext rentalDb,
-        RentalService rentalService,
-        ReviewService reviews)
+        IMovieService movieService,
+        IGenreService genreService,
+        ICustomerService customerService,
+        IRentalService rentalService,
+        IReviewService reviewService)
     {
-        _db = db;
-        _rentalDb = rentalDb;
+        _movieService = movieService;
+        _genreService = genreService;
+        _customerService = customerService;
         _rentalService = rentalService;
-        _reviews = reviews;
+        _reviewService = reviewService;
     }
 
     [HttpGet("")]
     [HttpGet("Index")]
-    public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
+    public async Task<IActionResult> Index(
+        string? keyword, Guid? genreId, bool onlyAvailable = false, string? sortOrder = null, int page = 1, int pageSize = 5)
     {
-        pageSize = Math.Clamp(pageSize, 1, 50);
+        var (items, totalCount) = await _movieService.GetCatalogPageAsync(
+            keyword, genreId, onlyAvailable, sortOrder, page, pageSize);
 
-        IQueryable<Movie> query = _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre);
-
-        query = sortOrder switch
-        {
-            "name_desc" => query.OrderByDescending(m => m.Name),
-            "genre" => query.OrderBy(m => m.Genre!.Name).ThenBy(m => m.Name),
-            "genre_desc" => query.OrderByDescending(m => m.Genre!.Name).ThenBy(m => m.Name),
-            "id" => query.OrderBy(m => m.Id),
-            "id_desc" => query.OrderByDescending(m => m.Id),
-            _ => query.OrderBy(m => m.Name)
-        };
-
-        var totalCount = await query.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
-        page = Math.Clamp(page, 1, totalPages);
-
-        var movies = await query
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)Math.Clamp(pageSize, 1, 50)));
         var viewModel = new MovieIndexViewModel
         {
-            Movies = movies,
+            Movies = items,
+            Keyword = keyword,
+            GenreId = genreId,
+            OnlyAvailable = onlyAvailable,
+            Genres = await _genreService.GetSelectListAsync(genreId),
             CurrentSort = sortOrder ?? string.Empty,
-            Page = page,
-            PageSize = pageSize,
+            Page = Math.Clamp(page, 1, totalPages),
+            PageSize = Math.Clamp(pageSize, 1, 50),
             TotalCount = totalCount
+        };
+
+        return View(viewModel);
+    }
+
+    [HttpGet("Analytics")]
+    public async Task<IActionResult> Analytics(Guid? genreId, int page = 1, int pageSize = 5)
+    {
+        var pagedSample = await _movieService.GetAvailableByGenrePagedAsync(genreId, page, pageSize);
+        Console.WriteLine("=== SQL QUERY #4 (DEFERRED) ===\n" + pagedSample.DeferredSql);
+        Console.WriteLine("=== SQL QUERY #4 (EARLY TOLIST) ===\n" + pagedSample.EagerSql);
+
+        var viewModel = new MovieAnalyticsViewModel
+        {
+            AvailablePagedSample = pagedSample,
+            MovieCountsByGenre = await _movieService.GetMovieCountByGenreAsync(),
+            MostRentedMovies = await _rentalService.GetMostRentedMoviesAsync(5),
+            NeverRentedMovies = await _rentalService.GetNeverRentedMoviesAsync(),
+            AverageRentalsPerCustomer = await _rentalService.GetAverageRentalsPerCustomerAsync()
         };
 
         return View(viewModel);
@@ -71,30 +75,20 @@ public class MovieController : Controller
     [HttpGet("Details/{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
-        var movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
+        var movie = await _movieService.GetByIdWithGenreAsync(id);
         if (movie is null)
             return NotFound();
-
-        var customers = await _rentalDb.Customers
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
-            .ToListAsync();
 
         var viewModel = new MovieDetailsViewModel
         {
             Movie = movie,
-            Customers = customers
+            Customers = await _customerService.GetCustomerSelectListAsync()
         };
 
         try
         {
-            viewModel.Reviews = await _reviews.GetByMovieAsync(id);
-            viewModel.AverageRating = await _reviews.GetAverageRatingAsync(id);
+            viewModel.Reviews = await _reviewService.GetByMovieAsync(id);
+            viewModel.AverageRating = await _reviewService.GetAverageRatingAsync(id);
         }
         catch (Exception)
         {
@@ -120,7 +114,7 @@ public class MovieController : Controller
     {
         try
         {
-            await _reviews.AddAsync(new Review
+            await _reviewService.AddAsync(new Review
             {
                 MovieId = id,
                 Rating = Math.Clamp(rating, 1, 5),
@@ -141,9 +135,9 @@ public class MovieController : Controller
     }
 
     [HttpGet("Create")]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        PopulateGenres();
+        ViewBag.GenreId = await _genreService.GetSelectListAsync();
         return View();
     }
 
@@ -153,24 +147,22 @@ public class MovieController : Controller
     {
         if (!ModelState.IsValid)
         {
-            PopulateGenres(movie.GenreId);
+            ViewBag.GenreId = await _genreService.GetSelectListAsync(movie.GenreId);
             return View(movie);
         }
 
-        movie.IsAvailable = true;
-        _db.Movies.Add(movie);
-        await _db.SaveChangesAsync();
+        await _movieService.CreateAsync(movie);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("Edit/{id:int}")]
     public async Task<IActionResult> Edit(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
+        var movie = await _movieService.GetByIdAsync(id);
         if (movie is null)
             return NotFound();
 
-        PopulateGenres(movie.GenreId);
+        ViewBag.GenreId = await _genreService.GetSelectListAsync(movie.GenreId);
         return View(movie);
     }
 
@@ -183,31 +175,20 @@ public class MovieController : Controller
 
         if (!ModelState.IsValid)
         {
-            PopulateGenres(input.GenreId);
+            ViewBag.GenreId = await _genreService.GetSelectListAsync(input.GenreId);
             return View(input);
         }
 
-        var movie = await _db.Movies.FindAsync(id);
-        if (movie is null)
+        if (!await _movieService.UpdateAsync(input))
             return NotFound();
 
-        movie.Name = input.Name;
-        movie.Year = input.Year;
-        movie.Month = input.Month;
-        movie.GenreId = input.GenreId;
-
-        await _db.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("Delete/{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
+        var movie = await _movieService.GetByIdWithGenreAsync(id);
         if (movie is null)
             return NotFound();
 
@@ -219,46 +200,24 @@ public class MovieController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
-        if (movie is not null)
-        {
-            _db.Movies.Remove(movie);
-            await _db.SaveChangesAsync();
-        }
-
+        await _movieService.DeleteAsync(id);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("released/{year:int:length(4)}/{month:int:range(1,12)?}")]
     public async Task<IActionResult> ByRelease(int year, int? month)
     {
-        var query = _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .Where(m => m.Year == year);
-
-        if (month.HasValue)
-            query = query.Where(m => m.Month == month.Value);
-
-        var movies = await query.OrderBy(m => m.Name).ToListAsync();
+        var movies = await _movieService.GetByReleaseAsync(year, month);
 
         var viewModel = new MovieIndexViewModel
         {
             Movies = movies,
+            Genres = await _genreService.GetSelectListAsync(),
             Page = 1,
             PageSize = Math.Max(1, movies.Count),
             TotalCount = movies.Count
         };
 
         return View("Index", viewModel);
-    }
-
-    private void PopulateGenres(Guid? selectedGenreId = null)
-    {
-        ViewBag.GenreId = new SelectList(
-            _db.Genres.AsNoTracking().OrderBy(g => g.Name),
-            "Id",
-            "Name",
-            selectedGenreId);
     }
 }
