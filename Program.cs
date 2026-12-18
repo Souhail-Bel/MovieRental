@@ -18,6 +18,12 @@ builder.Services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericReposito
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 
+builder.Services.AddScoped<MovieRental.Services.IMovieService, MovieRental.Services.MovieService>();
+builder.Services.AddScoped<MovieRental.Services.IGenreService, MovieRental.Services.GenreService>();
+builder.Services.AddScoped<MovieRental.Services.ICustomerService, MovieRental.Services.CustomerService>();
+builder.Services.AddScoped<MovieRental.Services.IRentalService, MovieRental.Services.RentalService>();
+builder.Services.AddScoped<MovieRental.Services.IReviewService, MovieRental.Services.ReviewService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
