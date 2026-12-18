@@ -8,4 +8,5 @@ public class Rental
     public int CustomerId { get; set; }
     public Customer? Customer { get; set; }
     public DateTime RentedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReturnedAt { get; set; }
 }

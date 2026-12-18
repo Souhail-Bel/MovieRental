@@ -18,9 +18,28 @@
         <dt class="col-sm-3">Client</dt>
         <dd class="col-sm-9">@Model.CustomerName</dd>
 
-        <dt class="col-sm-3">Date de location (UTC)</dt>
+        <dt class="col-sm-3">Loué le (UTC)</dt>
         <dd class="col-sm-9">@Model.RentedAt.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+
+        <dt class="col-sm-3">Statut</dt>
+        <dd class="col-sm-9">
+            @if (Model.ReturnedAt.HasValue)
+            {
+                <span>Retourné le @Model.ReturnedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</span>
+            }
+            else
+            {
+                <span class="badge bg-success">En cours</span>
+            }
+        </dd>
     </dl>
+
+    @if (!Model.ReturnedAt.HasValue)
+    {
+        <form asp-controller="Rental" asp-action="Rendre" asp-route-id="@Model.RentalId" method="post" class="mb-3">
+            <button type="submit" class="btn btn-primary">Rendre le film</button>
+        </form>
+    }
 
     <a asp-controller="Rental" asp-action="MesLocations" class="btn btn-secondary">Retour à mes locations</a>
 </div>

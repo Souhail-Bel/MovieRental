@@ -111,6 +111,9 @@ namespace MovieRental.Migrations.Rental
                     b.Property<DateTime>("RentedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("ReturnedAt")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");

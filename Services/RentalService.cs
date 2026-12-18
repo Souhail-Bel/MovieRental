@@ -121,7 +121,8 @@ public class RentalService : IRentalService
             GenreName = movie?.Genre?.Name ?? "-",
             CustomerId = rental.CustomerId,
             CustomerName = rental.Customer?.Name ?? $"Client #{rental.CustomerId}",
-            RentedAt = rental.RentedAt
+            RentedAt = rental.RentedAt,
+            ReturnedAt = rental.ReturnedAt
         };
 
         return (vm, false);
@@ -217,6 +218,44 @@ public class RentalService : IRentalService
             .AverageAsync();
     }
 
+    public async Task<(bool Success, string Message, bool IsForbidden)> ReturnMovieForUserAsync(
+        int rentalId, string userId, bool isAdmin)
+    {
+        var rental = await _rentalRepo.GetByIdAsync(rentalId);
+        if (rental is null)
+            return (false, "Location introuvable.", false);
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (!isAdmin && rental.CustomerId != user?.CustomerId)
+            return (false, "Accès refusé.", true);
+
+        if (rental.ReturnedAt.HasValue)
+            return (false, "Ce film a déjà été retourné.", false);
+
+        var movie = await _movieRepo.GetByIdAsync(rental.MovieId);
+        if (movie is null)
+            return (false, "Film introuvable.", false);
+
+        rental.ReturnedAt = DateTime.UtcNow;
+        _rentalRepo.Update(rental);
+        await _rentalRepo.SaveChangesAsync();
+
+        try
+        {
+            movie.IsAvailable = true;
+            _movieRepo.Update(movie);
+            await _movieRepo.SaveChangesAsync();
+            return (true, "Film retourné avec succès !", false);
+        }
+        catch (Exception ex)
+        {
+            rental.ReturnedAt = null;
+            _rentalRepo.Update(rental);
+            await _rentalRepo.SaveChangesAsync();
+            return (false, $"Échec du retour ({ex.Message}). L'opération a été annulée.", false);
+        }
+    }
+
     // Lazy creation fallback if a user account has no linked Customer yet
     private async Task<int> EnsureCustomerForUserAsync(ApplicationUser user)
     {
@@ -265,7 +304,8 @@ public class RentalService : IRentalService
             RentalId = r.Id,
             MovieId = r.MovieId,
             MovieTitle = titles.GetValueOrDefault(r.MovieId, $"Film #{r.MovieId}"),
-            RentedAt = r.RentedAt
+            RentedAt = r.RentedAt,
+            ReturnedAt = r.ReturnedAt
         }).ToList();
     }
 }

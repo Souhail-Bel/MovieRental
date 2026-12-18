@@ -61,4 +61,22 @@ public class RentalController : Controller
 
         return View(details);
     }
+
+    [HttpPost("Rendre/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Rendre(int id)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (userId is null)
+            return Challenge();
+
+        var (success, message, isForbidden) = await _rentalService.ReturnMovieForUserAsync(
+            id, userId, User.IsInRole("Admin"));
+
+        if (isForbidden)
+            return Forbid();
+
+        TempData[success ? "Success" : "Error"] = message;
+        return RedirectToAction(nameof(MesLocations));
+    }
 }

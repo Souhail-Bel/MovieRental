@@ -14,4 +14,6 @@ public interface IRentalService
     Task<List<MostRentedMovieVm>> GetMostRentedMoviesAsync(int top);
     Task<List<MovieListItemVm>> GetNeverRentedMoviesAsync();
     Task<double> GetAverageRentalsPerCustomerAsync();
+    Task<(bool Success, string Message, bool IsForbidden)> ReturnMovieForUserAsync(
+        int rentalId, string userId, bool isAdmin);
 }

@@ -17,7 +17,8 @@
             <thead>
                 <tr>
                     <th>Film</th>
-                    <th>Date de location (UTC)</th>
+                    <th>Loué le (UTC)</th>
+                    <th>Statut</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -32,9 +33,25 @@
                     </td>
                     <td>@item.RentedAt.ToString("yyyy-MM-dd HH:mm")</td>
                     <td>
+                        @if (item.ReturnedAt.HasValue)
+                        {
+                            <span class="badge bg-secondary">Retourné le @item.ReturnedAt.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">En cours</span>
+                        }
+                    </td>
+                    <td>
                         <a class="btn btn-sm btn-info" asp-controller="Rental" asp-action="Details" asp-route-id="@item.RentalId">
                             Détails
                         </a>
+                        @if (!item.ReturnedAt.HasValue)
+                        {
+                            <form asp-controller="Rental" asp-action="Rendre" asp-route-id="@item.RentalId" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Rendre</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }
